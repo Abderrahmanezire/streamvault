@@ -1132,38 +1132,10 @@
     });
   }
 
-  function extractSharedUrlFromLocation() {
-    const params = new URLSearchParams(window.location.search);
-    const direct = params.get("url") || "";
-    if (/^https?:\/\//i.test(direct.trim())) {
-      return direct.trim();
-    }
-    // Android Web Share Target often passes the URL inside "text"
-    const text = params.get("text") || "";
-    const match = text.match(/https?:\/\/[^\s<>"']+/i);
-    return match ? match[0] : "";
-  }
-
-  function registerServiceWorker() {
-    if ("serviceWorker" in navigator) {
-      navigator.serviceWorker.register("/sw.js").catch(() => {
-        // Non-fatal if browser blocks SW on non-standard ports/origins
-      });
-    }
-  }
-
   async function init() {
     bindEvents();
-    registerServiceWorker();
     await Promise.all([loadStatus(), loadHistory()]);
     connectEventStream();
-
-    const sharedUrl = extractSharedUrlFromLocation();
-    if (sharedUrl) {
-      dom.urlInput.value = sharedUrl;
-      window.history.replaceState({}, document.title, window.location.pathname);
-      dom.analyzeForm.requestSubmit();
-    }
   }
 
   init();

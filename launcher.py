@@ -84,32 +84,13 @@ def find_available_port(preferred_port: int = DEFAULT_PORT, host: str = "127.0.0
         return int(sock.getsockname()[1])
 
 
-def _open_url_on_platform(url: str) -> None:
-    """Open URL via termux-open-url on Android/Termux, falling back to webbrowser."""
-    import shutil
-    import subprocess
-
-    termux_open = shutil.which("termux-open-url")
-    if termux_open and ("com.termux" in os.environ.get("PREFIX", "") or os.environ.get("TERMUX_VERSION")):
-        try:
-            subprocess.Popen(
-                [termux_open, url],
-                stdout=subprocess.DEVNULL,
-                stderr=subprocess.DEVNULL,
-            )
-            return
-        except OSError:
-            pass
-    webbrowser.open(url, new=2)
-
-
 def open_browser_when_ready(url: str, port: int, host: str = "127.0.0.1") -> None:
     """Wait briefly until the Flask TCP socket is listening, then open the browser."""
     deadline = time.monotonic() + 8.0
     while time.monotonic() < deadline:
         try:
             with socket.create_connection((host, port), timeout=0.25):
-                _open_url_on_platform(url)
+                webbrowser.open(url, new=2)
                 return
         except OSError:
             time.sleep(0.1)
@@ -130,19 +111,10 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         action="store_true",
         help="Do not automatically open the browser on startup.",
     )
-    parser.add_argument(
-        "--url",
-        "--share-url",
-        dest="share_url",
-        default="",
-        help="Optional media URL to pre-fill and auto-analyze when the workbench opens (used by Android Share Sheet).",
-    )
     return parser.parse_args(argv)
 
 
 def main(argv: list[str] | None = None) -> int:
-    from urllib.parse import quote
-
     args = parse_args(argv)
 
     if not FLASK_AVAILABLE:
@@ -171,7 +143,6 @@ def main(argv: list[str] | None = None) -> int:
     host = "127.0.0.1"
     port = find_available_port(args.port, host=host)
     url = f"http://{host}:{port}"
-    launch_url = f"{url}/?url={quote(args.share_url.strip(), safe='')}" if args.share_url.strip() else url
 
     app = create_app(store=store, allow_private_hosts=True)
     manager: DownloadManager = app.extensions["download_manager"]
@@ -184,11 +155,10 @@ def main(argv: list[str] | None = None) -> int:
 
     if not args.no_browser:
         threading.Thread(
-            target=open_browser_when_ready, args=(launch_url, port, host), daemon=True
+            target=open_browser_when_ready, args=(url, port, host), daemon=True
         ).start()
 
     logger.info("Starting %s v%s at %s", APP_NAME, APP_VERSION, url)
-    logger.info("Downloads folder: %s", cfg.download_dir)
     try:
         app.run(host=host, port=port, debug=False, threaded=True, use_reloader=False)
     except KeyboardInterrupt:

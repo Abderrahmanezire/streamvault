@@ -1448,53 +1448,5 @@ class FlaskApiTests(unittest.TestCase):
             self.assertEqual(bad_analyze.status_code, 400)
 
 
-class AndroidSupportTests(unittest.TestCase):
-    def test_is_android_termux_and_default_download_dir(self) -> None:
-        from streamvault import config as sv_config
-
-        with tempfile.TemporaryDirectory() as tmp:
-            fake_home = Path(tmp)
-            termux_dl = fake_home / "storage" / "downloads"
-            termux_dl.mkdir(parents=True)
-            with (
-                mock.patch.dict("os.environ", {"TERMUX_VERSION": "0.118.1"}, clear=False),
-                mock.patch.object(Path, "home", return_value=fake_home),
-            ):
-                self.assertTrue(sv_config.is_android_termux())
-                resolved = sv_config.get_default_download_dir()
-                self.assertEqual(resolved, (termux_dl / "StreamVault").resolve())
-                self.assertTrue(resolved.exists())
-
-    def test_launcher_accepts_share_url_flag(self) -> None:
-        args = launcher.parse_args(["--port", "5077", "--no-browser", "--url", "https://example.com/v"])
-        self.assertEqual(args.port, 5077)
-        self.assertTrue(args.no_browser)
-        self.assertEqual(args.share_url, "https://example.com/v")
-
-
-class AndroidSupportTests(unittest.TestCase):
-    def test_is_android_termux_and_default_download_dir(self) -> None:
-        from streamvault import config as sv_config
-
-        with tempfile.TemporaryDirectory() as tmp:
-            fake_home = Path(tmp)
-            termux_dl = fake_home / "storage" / "downloads"
-            termux_dl.mkdir(parents=True)
-            with (
-                mock.patch.dict("os.environ", {"TERMUX_VERSION": "0.118.1"}, clear=False),
-                mock.patch.object(Path, "home", return_value=fake_home),
-            ):
-                self.assertTrue(sv_config.is_android_termux())
-                resolved = sv_config.get_default_download_dir()
-                self.assertEqual(resolved, (termux_dl / "StreamVault").resolve())
-                self.assertTrue(resolved.exists())
-
-    def test_launcher_accepts_share_url_flag(self) -> None:
-        args = launcher.parse_args(["--port", "5077", "--no-browser", "--url", "https://example.com/v"])
-        self.assertEqual(args.port, 5077)
-        self.assertTrue(args.no_browser)
-        self.assertEqual(args.share_url, "https://example.com/v")
-
-
 if __name__ == "__main__":
     unittest.main()

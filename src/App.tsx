@@ -4,11 +4,9 @@
  */
 
 import {useState} from 'react';
-import {OfflineIndicator} from './components/OfflineIndicator';
-import {PWAInstallButton} from './components/PWAInstallButton';
 
 type SampleProfileKey = 'uhd_hdr' | 'live_stream' | 'gallery_album' | 'direct_http';
-type OsTab = 'windows' | 'macos' | 'linux' | 'android';
+type OsTab = 'windows' | 'macos' | 'linux';
 
 interface SampleTier {
   id: string;
@@ -167,25 +165,17 @@ const INSTALL_COMMANDS: Record<OsTab, {tools: string; launch: string; note: stri
     launch: 'pip3 install -r requirements.txt && python3 launcher.py',
     note: 'Binds exclusively to 127.0.0.1 and validates public HTTP/HTTPS destinations.',
   },
-  android: {
-    tools: 'bash install_android.sh',
-    launch: 'bash start_android.sh',
-    note: 'Termux mode runs all 5 PC engines natively with Share Sheet support (saves to Download/StreamVault). For a standalone APK, build android/ via Android Studio or the included .github/workflows/android-apk.yml GitHub Action.',
-  },
 };
 
 const REPO_FILES = [
-  {path: 'launcher.py', role: 'Single runnable entry point, CLI flags (--url Share Sheet support), port binding, auto browser launch'},
-  {path: 'install_android.sh + start_android.sh', role: 'One-command Termux installer & wake-locked launcher with Android Share Sheet (termux-url-opener)'},
-  {path: 'android/ (Kotlin + Gradle)', role: 'Standalone native Android APK project bundling yt-dlp, FFmpeg, aria2c, Foreground Service & ACTION_SEND Share Sheet'},
-  {path: '.github/workflows/android-apk.yml', role: 'Cloud GitHub Actions workflow that builds installable debug APKs without local Android Studio'},
+  {path: 'launcher.py', role: 'Single runnable entry point, CLI flags, port binding, auto browser launch'},
   {path: 'streamvault/engine_manager.py', role: 'Site detection, intelligent 5-engine routing, and controlled fallback'},
   {path: 'streamvault/extractors.py', role: 'yt-dlp (formats/playlists/subtitles), Streamlink, gallery-dl, Direct HTTP probes'},
   {path: 'streamvault/http_downloader.py', role: 'Independent streaming HTTP downloader with Range resume, validated redirects & retries'},
   {path: 'streamvault/backends.py', role: 'Execution adapters for Native HTTP, aria2c, yt-dlp + FFmpeg, Streamlink, gallery-dl'},
   {path: 'streamvault/queue_manager.py', role: 'Unified thread-safe queue (9 statuses, duplicate guard, pause/resume/cancel/retry)'},
   {path: 'streamvault/deps.py', role: 'Dependency inspector (8 tools) + user-consented whitelisted pip upgrades'},
-  {path: 'templates/index.html + static/*', role: 'Installable PWA Broadcast Reference Room UI with Share Target & live SSE updates'},
+  {path: 'templates/index.html + static/*', role: 'Broadcast Reference Room UI with multi-engine routing & live SSE updates'},
 ];
 
 export default function App() {
@@ -274,8 +264,7 @@ export default function App() {
             </a>
           </nav>
 
-          <div className="flex shrink-0 items-center gap-2">
-            <PWAInstallButton />
+          <div className="shrink-0">
             <a
               href="#install"
               className="inline-flex min-h-[40px] shrink-0 items-center justify-center rounded-[4px] bg-[#e09f3e] px-3.5 py-2 text-sm font-semibold whitespace-nowrap text-[#141413] transition-colors hover:bg-[#ebb052] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#e09f3e] sm:px-4"
@@ -488,16 +477,9 @@ export default function App() {
             </div>
 
             <div className="flex flex-wrap gap-1 border border-[#edeae2]/14 bg-[#1b1b19] p-1" role="tablist" aria-label="Operating system">
-              {(['windows', 'macos', 'linux', 'android'] as OsTab[]).map((tab) => {
+              {(['windows', 'macos', 'linux'] as OsTab[]).map((tab) => {
                 const active = osTab === tab;
-                const label =
-                  tab === 'windows'
-                    ? 'Windows'
-                    : tab === 'macos'
-                      ? 'macOS'
-                      : tab === 'linux'
-                        ? 'Linux'
-                        : 'Android';
+                const label = tab === 'windows' ? 'Windows' : tab === 'macos' ? 'macOS' : 'Linux';
                 return (
                   <button
                     key={tab}
@@ -521,9 +503,7 @@ export default function App() {
           <div className="mt-8 grid grid-cols-1 gap-6 md:grid-cols-2">
             <div className="min-w-0 border border-[#edeae2]/14 bg-[#1b1b19] p-5">
               <div className="flex flex-wrap items-center justify-between gap-3">
-                <h3 className="text-sm font-semibold text-[#edeae2]">
-                  {osTab === 'android' ? '1. Install Termux Engines & Share Sheet' : 'Install FFmpeg, aria2c & Deno'}
-                </h3>
+                <h3 className="text-sm font-semibold text-[#edeae2]">Install FFmpeg, aria2c &amp; Deno</h3>
                 <button
                   type="button"
                   onClick={() => handleCopy('tools', INSTALL_COMMANDS[osTab].tools)}
@@ -539,9 +519,7 @@ export default function App() {
 
             <div className="min-w-0 border border-[#edeae2]/14 bg-[#1b1b19] p-5">
               <div className="flex flex-wrap items-center justify-between gap-3">
-                <h3 className="text-sm font-semibold text-[#edeae2]">
-                  {osTab === 'android' ? '2. Start StreamVault on Android' : 'Install Python Deps & Launch'}
-                </h3>
+                <h3 className="text-sm font-semibold text-[#edeae2]">Install Python Deps &amp; Launch</h3>
                 <button
                   type="button"
                   onClick={() => handleCopy('launch', INSTALL_COMMANDS[osTab].launch)}
@@ -589,7 +567,6 @@ export default function App() {
           </div>
         </section>
       </main>
-      <OfflineIndicator />
     </div>
   );
 }
