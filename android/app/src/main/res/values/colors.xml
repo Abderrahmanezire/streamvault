@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="bg_canvas">#141413</color>
+    <color name="bg_surface">#1B1B19</color>
+    <color name="bg_input">#10100F</color>
+    <color name="text_primary">#EDEAE2</color>
+    <color name="text_secondary">#B5B0A4</color>
+    <color name="text_muted">#8B867B</color>
+    <color name="accent">#E09F3E</color>
+    <color name="accent_dark">#141413</color>
+    <color name="border_subtle">#2E2E2A</color>
+    <color name="danger">#E87A70</color>
+</resources>

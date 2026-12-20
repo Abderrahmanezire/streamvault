@@ -86,6 +86,24 @@ def create_app(
     def index() -> str:
         return render_template("index.html", app_name=APP_NAME, app_version=APP_VERSION)
 
+    @app.get("/manifest.webmanifest")
+    def webmanifest() -> Any:
+        manifest_path = ROOT_DIR / "static" / "manifest.webmanifest"
+        return Response(
+            manifest_path.read_text(encoding="utf-8"),
+            mimetype="application/manifest+json",
+        )
+
+    @app.get("/sw.js")
+    def service_worker() -> Any:
+        sw_path = ROOT_DIR / "static" / "sw.js"
+        resp = Response(
+            sw_path.read_text(encoding="utf-8"),
+            mimetype="application/javascript",
+        )
+        resp.headers["Service-Worker-Allowed"] = "/"
+        return resp
+
     @app.get("/api/status")
     def api_status() -> Any:
         cfg = state_store.get_config()

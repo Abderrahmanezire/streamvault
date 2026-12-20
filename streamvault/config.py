@@ -63,16 +63,41 @@ def get_app_data_dir() -> Path:
     return path
 
 
+def is_android_termux() -> bool:
+    """Return True when running inside Android (Termux, Pydroid, or native Android Python)."""
+    prefix = os.environ.get("PREFIX", "")
+    if "com.termux" in prefix or os.environ.get("TERMUX_VERSION"):
+        return True
+    if os.environ.get("ANDROID_ROOT") or os.environ.get("ANDROID_DATA"):
+        return True
+    return False
+
+
 def get_default_download_dir() -> Path:
-    """Return the user's default Downloads folder, creating it if needed."""
-    downloads = Path.home() / "Downloads"
-    try:
-        downloads.mkdir(parents=True, exist_ok=True)
-        return downloads.resolve()
-    except OSError:
-        fallback = get_app_data_dir() / "downloads"
-        fallback.mkdir(parents=True, exist_ok=True)
-        return fallback.resolve()
+    """Return the user's default Downloads folder, preferring shared Android storage on Termux."""
+    candidates: list[Path] = []
+    if is_android_termux():
+        # Prefer Termux's termux-setup-storage symlink, then direct shared storage
+        candidates.append(Path.home() / "storage" / "downloads" / "StreamVault")
+        candidates.append(Path("/sdcard/Download/StreamVault"))
+        candidates.append(Path("/storage/emulated/0/Download/StreamVault"))
+    candidates.append(Path.home() / "Downloads")
+
+    for candidate in candidates:
+        try:
+            # Skip uninitialized /sdcard or ~/storage roots that aren't writable
+            if is_android_termux() and candidate != candidates[-1]:
+                parent = candidate.parent
+                if not parent.exists():
+                    continue
+            candidate.mkdir(parents=True, exist_ok=True)
+            return candidate.resolve()
+        except OSError:
+            continue
+
+    fallback = get_app_data_dir() / "downloads"
+    fallback.mkdir(parents=True, exist_ok=True)
+    return fallback.resolve()
 
 
 def _atomic_write_json(file_path: Path, payload: Any) -> None:

@@ -124,6 +124,31 @@ python launcher.py --no-browser    # Start headless without opening a browser ta
 - Never uses `shell=True` when spawning `ffmpeg`, `aria2c`, `deno`, `streamlink`, `gallery-dl`, or `pip`.
 - Package installations require explicit user confirmation and are restricted to a strict Python package whitelist.
 
+## Running on Android (Full PC Functionality)
+
+StreamVault supports two full-engine ways to run on Android (no fake client-side stubs):
+
+### Option 1: Standalone Native Android APK (`android/`)
+
+A complete Kotlin + Gradle project is included under `android/`. It bundles real **Python + `yt-dlp` + `FFmpeg` + `aria2c`** inside the APK via `youtubedl-android`, runs downloads in a Foreground Service with live notifications, supports **Android Share Sheet** (`ACTION_SEND`), imports `cookies.txt`, includes a webpage media sniffer fallback, updates `yt-dlp` in-app, and saves directly to `Downloads/StreamVault`.
+
+- **Build without a PC (GitHub Actions):** Push this repository to GitHub → open **Actions** → run **Build StreamVault Android APK** → download the `StreamVault-Android-APKs` artifact and install the `.apk` on your phone.
+- **Build locally:** Open the `android/` directory in Android Studio (JDK 17, SDK 34) and run **Build → Build APK(s)**.
+
+### Option 2: Instant Termux 5-Engine Mode (All 5 Engines Including Streamlink, gallery-dl & Deno)
+
+Install **Termux** (from F-Droid or GitHub Releases), copy this project onto your phone, and run:
+
+```bash
+bash install_android.sh
+bash start_android.sh
+```
+
+- Automatically installs `python`, `ffmpeg`, `aria2`, `deno`/`nodejs-lts`, `yt-dlp`, `streamlink`, and `gallery-dl`.
+- Saves finished downloads straight to `/sdcard/Download/StreamVault`.
+- Installs `~/bin/termux-url-opener` so sharing any link from YouTube, Chrome, X, or TikTok to **Termux** opens StreamVault with the URL pre-filled and auto-analyzed.
+- The local web workbench includes a Web App Manifest (`manifest.webmanifest`) and service worker (`sw.js`) so you can tap **Add to Home screen / Install App** in Chrome on Android.
+
 ## Running Tests
 
 ```bash
