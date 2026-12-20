@@ -1,0 +1,61 @@
+@import "tailwindcss";
+
+@layer base {
+  :root {
+    --bg-canvas: #141413;
+    --bg-bench: #1b1b19;
+    --bg-input: #10100f;
+    --border-hairline: rgba(237, 234, 226, 0.12);
+    --border-strong: rgba(237, 234, 226, 0.24);
+    --text-primary: #edeae2;
+    --text-secondary: #b5b0a4;
+    --text-muted: #8b867b;
+    --accent: #e09f3e;
+    --accent-hover: #ebb052;
+    --accent-ink: #141413;
+  }
+
+  ::selection {
+    background-color: #e09f3e;
+    color: #141413;
+  }
+
+  html {
+    background-color: #141413;
+    color: #edeae2;
+    font-family: "DM Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    scroll-behavior: smooth;
+    caret-color: #e09f3e;
+  }
+
+  body {
+    margin: 0;
+    background-color: #141413;
+    color: #edeae2;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: rgba(237, 234, 226, 0.22) transparent;
+  }
+}
+
+.font-display {
+  font-family: "Bricolage Grotesque", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+
+.font-mono-tabular {
+  font-family: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Consolas, monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  * {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "name": "StreamVault",
+  "description": "Localhost Python, Flask, yt-dlp, and FFmpeg video downloader with genuine format analysis and lossless stream merging.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

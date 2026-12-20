@@ -1,0 +1,7 @@
+# StreamVault web server and HTTP transfer dependencies.
+# Note: StreamVault intentionally uses your existing local yt-dlp installation
+# rather than reinstalling or bundling it. Install optional engines separately
+# if desired (or via Settings -> Local Engines & Dependencies in the UI):
+#   pip install yt-dlp yt-dlp-ejs streamlink gallery-dl
+Flask>=3.0.0,<4.0.0
+requests>=2.31.0,<3.0.0

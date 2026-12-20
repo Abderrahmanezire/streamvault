@@ -1,0 +1,457 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{{ app_name }} — Multi-Engine Local Media Workbench</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;600;700&family=DM+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
+</head>
+<body>
+  <div class="app-shell">
+    <header class="top-bar">
+      <div class="brand-zone">
+        <svg class="brand-mark" width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <rect x="2.5" y="4" width="19" height="13" rx="1.5" stroke="currentColor" stroke-width="1.75"/>
+          <path d="M12 8V13.5M12 13.5L9.5 11M12 13.5L14.5 11" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M8.5 20H15.5" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/>
+        </svg>
+        <span class="brand-name">{{ app_name }}</span>
+        <span class="brand-version">v{{ app_version }}</span>
+      </div>
+
+      <div class="status-zone" id="connection-status" aria-live="polite">
+        <span class="status-dot" id="status-dot" aria-hidden="true"></span>
+        <span class="status-text" id="status-text">Connecting to local server...</span>
+      </div>
+
+      <div class="actions-zone">
+        <button
+          type="button"
+          class="btn btn-secondary"
+          id="toggle-settings-btn"
+          aria-expanded="false"
+          aria-controls="settings-drawer"
+        >
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="M4 7H20M4 12H20M4 17H20" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/>
+            <circle cx="9" cy="7" r="2" fill="var(--bg-canvas)" stroke="currentColor" stroke-width="1.75"/>
+            <circle cx="15" cy="12" r="2" fill="var(--bg-canvas)" stroke="currentColor" stroke-width="1.75"/>
+            <circle cx="10" cy="17" r="2" fill="var(--bg-canvas)" stroke="currentColor" stroke-width="1.75"/>
+          </svg>
+          <span>Settings &amp; Engines</span>
+        </button>
+      </div>
+    </header>
+
+    <section class="settings-drawer hidden" id="settings-drawer" aria-labelledby="settings-title">
+      <div class="drawer-inner">
+        <div class="drawer-head">
+          <div>
+            <h2 id="settings-title" class="section-title">Workbench &amp; Multi-Engine Configuration</h2>
+            <p class="section-caption">Configure output paths, engine routing defaults, aria2 acceleration, and inspect local dependencies.</p>
+          </div>
+          <button type="button" class="btn btn-ghost btn-sm" id="close-settings-btn">Close Settings</button>
+        </div>
+
+        <form id="settings-form" class="settings-form" novalidate>
+          <div class="settings-grid">
+            <div class="field-group field-span-2">
+              <label for="setting-download-dir" class="field-label">Download Directory</label>
+              <input id="setting-download-dir" name="download_dir" type="text" class="text-input mono" required>
+              <p class="field-hint">Absolute path or ~/ folder where finished files are written.</p>
+            </div>
+
+            <div class="field-group">
+              <label for="setting-fragments" class="field-label">Concurrent Fragments</label>
+              <input id="setting-fragments" name="concurrent_fragments" type="number" min="1" max="16" class="text-input mono" required>
+              <p class="field-hint">1 to 16 parallel chunks per yt-dlp job.</p>
+            </div>
+
+            <div class="field-group">
+              <label for="setting-jobs" class="field-label">Concurrent Jobs</label>
+              <input id="setting-jobs" name="max_concurrent_jobs" type="number" min="1" max="4" class="text-input mono" required>
+              <p class="field-hint">1 to 4 simultaneous queue workers.</p>
+            </div>
+
+            <div class="field-group field-span-2">
+              <label for="setting-container" class="field-label">Merge Container Preference</label>
+              <select id="setting-container" name="container_preference" class="text-input">
+                <option value="auto">Auto (Lossless stream copy — MP4 / WebM / MKV)</option>
+                <option value="mp4">Prefer MP4 (Fallback to MKV if codecs incompatible)</option>
+                <option value="mkv">Always Matroska MKV (Universal stream copy)</option>
+              </select>
+              <p class="field-hint">Preserves original audio and video bitstreams via FFmpeg stream copy.</p>
+            </div>
+
+            <div class="field-group">
+              <label for="setting-preferred-engine" class="field-label">Default Extraction Engine</label>
+              <select id="setting-preferred-engine" name="preferred_engine" class="text-input">
+                <option value="auto">Auto (Intelligent URL routing)</option>
+                <option value="yt-dlp">yt-dlp (General Video)</option>
+                <option value="streamlink">Streamlink (Live Streams)</option>
+                <option value="gallery-dl">gallery-dl (Image Galleries)</option>
+                <option value="http">Native HTTP (Direct Media URLs)</option>
+              </select>
+            </div>
+
+            <div class="field-group">
+              <label for="setting-preferred-downloader" class="field-label">Default Downloader Backend</label>
+              <select id="setting-preferred-downloader" name="preferred_downloader" class="text-input">
+                <option value="auto">Auto (aria2c when compatible)</option>
+                <option value="native">Native Python HTTP (Range resume)</option>
+                <option value="aria2">Prefer aria2c Acceleration</option>
+              </select>
+            </div>
+
+            <div class="field-group">
+              <label for="setting-aria2-connections" class="field-label">aria2c Connections / Server</label>
+              <input id="setting-aria2-connections" name="aria2_connections" type="number" min="1" max="8" class="text-input mono" required>
+              <p class="field-hint">Capped 1–8 to avoid throttling.</p>
+            </div>
+
+            <div class="field-group">
+              <label for="setting-aria2-split" class="field-label">aria2c File Splits</label>
+              <input id="setting-aria2-split" name="aria2_split" type="number" min="1" max="8" class="text-input mono" required>
+              <p class="field-hint">1–8 parallel byte segments.</p>
+            </div>
+
+            <div class="field-group">
+              <label for="setting-cookies-browser" class="field-label">Browser Cookies</label>
+              <select id="setting-cookies-browser" name="cookies_from_browser" class="text-input">
+                <option value="none">None (Unauthenticated)</option>
+                <option value="chrome">Google Chrome</option>
+                <option value="edge">Microsoft Edge</option>
+                <option value="firefox">Mozilla Firefox</option>
+                <option value="brave">Brave</option>
+                <option value="opera">Opera</option>
+                <option value="chromium">Chromium</option>
+                <option value="vivaldi">Vivaldi</option>
+                <option value="safari">Safari</option>
+              </select>
+              <p class="field-hint">Use your signed-in browser session for yt-dlp &amp; gallery-dl.</p>
+            </div>
+
+            <div class="field-group">
+              <label for="setting-cookies-file" class="field-label">Cookies File (cookies.txt)</label>
+              <input id="setting-cookies-file" name="cookies_file" type="text" class="text-input mono" placeholder="/path/to/cookies.txt">
+              <p class="field-hint">Optional Netscape cookies.txt path for all engines &amp; HTTP downloads.</p>
+            </div>
+
+            <div class="field-group field-span-2">
+              <label class="checkbox-row">
+                <input id="setting-allow-playlists" name="allow_playlists" type="checkbox">
+                <span>Enable multi-item playlist extraction by default</span>
+              </label>
+              <label class="checkbox-row">
+                <input id="setting-download-subtitles" name="download_subtitles" type="checkbox">
+                <span>Download available subtitles alongside video (yt-dlp)</span>
+              </label>
+            </div>
+          </div>
+
+          <div class="tool-paths-block">
+            <button type="button" class="text-toggle-btn" id="toggle-tool-paths-btn" aria-expanded="false">
+              Configure portable executable paths (optional)
+            </button>
+            <div class="tool-paths-grid hidden" id="tool-paths-grid">
+              <div class="field-group">
+                <label for="tool-path-ffmpeg" class="field-label">FFmpeg Executable</label>
+                <input id="tool-path-ffmpeg" type="text" class="text-input mono" placeholder="Auto (PATH)">
+              </div>
+              <div class="field-group">
+                <label for="tool-path-aria2c" class="field-label">aria2c Executable</label>
+                <input id="tool-path-aria2c" type="text" class="text-input mono" placeholder="Auto (PATH)">
+              </div>
+              <div class="field-group">
+                <label for="tool-path-deno" class="field-label">Deno Executable</label>
+                <input id="tool-path-deno" type="text" class="text-input mono" placeholder="Auto (PATH)">
+              </div>
+              <div class="field-group">
+                <label for="tool-path-streamlink" class="field-label">Streamlink Executable</label>
+                <input id="tool-path-streamlink" type="text" class="text-input mono" placeholder="Auto (Python / PATH)">
+              </div>
+              <div class="field-group">
+                <label for="tool-path-gallery-dl" class="field-label">gallery-dl Executable</label>
+                <input id="tool-path-gallery-dl" type="text" class="text-input mono" placeholder="Auto (Python / PATH)">
+              </div>
+              <div class="field-group">
+                <label for="tool-path-yt-dlp" class="field-label">yt-dlp Executable</label>
+                <input id="tool-path-yt-dlp" type="text" class="text-input mono" placeholder="Auto (Python API)">
+              </div>
+            </div>
+          </div>
+
+          <div class="drawer-actions">
+            <p class="form-feedback" id="settings-feedback" role="alert" aria-live="polite"></p>
+            <div class="drawer-btn-pair">
+              <button type="button" class="btn btn-ghost" id="cancel-settings-btn">Discard</button>
+              <button type="submit" class="btn btn-primary" id="save-settings-btn">Save Settings</button>
+            </div>
+          </div>
+        </form>
+
+        <div class="deps-panel">
+          <div class="section-header-row">
+            <div>
+              <h3 class="section-title">Local Engines &amp; Dependencies</h3>
+              <p class="section-caption">Python tools can be installed or upgraded on request; system binaries stay under your control.</p>
+            </div>
+            <button type="button" class="btn btn-ghost btn-sm" id="refresh-deps-btn">Refresh Status</button>
+          </div>
+          <div class="table-scroll">
+            <table class="data-table deps-table">
+              <thead>
+                <tr>
+                  <th>Component</th>
+                  <th>Status</th>
+                  <th>Version</th>
+                  <th>Purpose &amp; Install Guide</th>
+                  <th class="num">Action</th>
+                </tr>
+              </thead>
+              <tbody id="deps-tbody">
+                <tr>
+                  <td colspan="5" class="empty-table-cell">Scanning local environment...</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <p class="form-feedback info" id="deps-feedback" aria-live="polite"></p>
+        </div>
+      </div>
+    </section>
+
+    <main class="workspace">
+      <div class="notice-strip hidden" id="ffmpeg-warning" role="status">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <path d="M12 9V13M12 17H12.01M10.29 3.86L1.82 18A2 2 0 0 0 3.53 21H20.47A2 2 0 0 0 22.18 18L13.71 3.86A2 2 0 0 0 10.29 3.86Z" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        <p>
+          <strong>FFmpeg not detected.</strong>
+          Separate video and audio streams cannot be merged and MP3 conversion is disabled. Install FFmpeg or configure its portable path in Settings.
+        </p>
+      </div>
+
+      <section class="bench-section analyzer-bench" aria-labelledby="analyzer-heading">
+        <div class="analyzer-header">
+          <h1 id="analyzer-heading" class="page-title">Inspect &amp; Download Media</h1>
+          <p class="page-subtitle">Automatically routes video sites, live streams, image galleries, and direct HTTP media URLs to the right local engine.</p>
+        </div>
+
+        <form id="analyze-form" class="url-form" novalidate>
+          <div class="url-input-group">
+            <label for="video-url-input" class="sr-only">Media URL</label>
+            <input
+              id="video-url-input"
+              name="url"
+              type="url"
+              class="url-input"
+              placeholder="Paste a video, live stream, gallery, or direct file URL (https://...)"
+              autocomplete="off"
+              spellcheck="false"
+              required
+            >
+            <button type="button" class="btn btn-secondary" id="paste-url-btn" title="Paste URL from clipboard">
+              Paste URL
+            </button>
+            <button type="submit" class="btn btn-primary" id="analyze-btn">
+              Analyze URL
+            </button>
+          </div>
+
+          <div class="analyze-controls-row">
+            <label class="inline-select-label" for="engine-override-select">
+              <span>Extraction engine</span>
+              <select id="engine-override-select" class="compact-select">
+                <option value="auto">Auto-detect</option>
+                <option value="yt-dlp">yt-dlp</option>
+                <option value="streamlink">Streamlink</option>
+                <option value="gallery-dl">gallery-dl</option>
+                <option value="http">Direct HTTP</option>
+              </select>
+            </label>
+
+            <label class="checkbox-inline">
+              <input type="checkbox" id="playlist-toggle-checkbox">
+              <span>Include playlist entries</span>
+            </label>
+          </div>
+
+          <p class="form-feedback" id="url-feedback" role="alert" aria-live="polite"></p>
+        </form>
+      </section>
+
+      <section class="bench-section standby-bench" id="empty-analysis-state">
+        <div class="standby-grid">
+          <div class="standby-primary">
+            <h2 class="section-title">No source loaded yet</h2>
+            <p class="standby-copy">
+              Paste any supported URL above and choose <strong>Analyze URL</strong>. StreamVault detects whether the target is a video platform (<span class="mono">yt-dlp</span>), live stream (<span class="mono">Streamlink</span>), image collection (<span class="mono">gallery-dl</span>), or direct file (<span class="mono">Native HTTP / aria2c</span>).
+            </p>
+          </div>
+          <dl class="standby-specs">
+            <div class="spec-row">
+              <dt>Stream merging</dt>
+              <dd>FFmpeg <span class="mono">-c copy</span> lossless muxing</dd>
+            </div>
+            <div class="spec-row">
+              <dt>Transfer resume</dt>
+              <dd>HTTP Range <span class="mono">.part</span> &amp; <span class="mono">.aria2</span> recovery</dd>
+            </div>
+            <div class="spec-row">
+              <dt>Save folder</dt>
+              <dd class="mono truncate" id="standby-destination-text"></dd>
+            </div>
+          </dl>
+        </div>
+      </section>
+
+      <section class="bench-section analysis-grid hidden" id="analysis-results" aria-live="polite">
+        <article class="media-column">
+          <div class="thumbnail-frame" id="thumbnail-frame">
+            <img id="video-thumbnail" alt="Media preview" referrerpolicy="no-referrer">
+            <div class="thumbnail-fallback hidden" id="thumbnail-fallback">
+              <span>Preview unavailable</span>
+            </div>
+            <span class="duration-overlay" id="video-duration-badge">0:00</span>
+          </div>
+
+          <h2 class="video-title" id="video-title"></h2>
+          <div class="meta-line" id="video-meta-line"></div>
+
+          <dl class="media-spec-list">
+            <div class="spec-row">
+              <dt>Engine · Site</dt>
+              <dd class="mono" id="detected-engine-text"></dd>
+            </div>
+            <div class="spec-row">
+              <dt>Available resolutions</dt>
+              <dd class="mono" id="available-resolutions-text"></dd>
+            </div>
+            <div class="spec-row hidden" id="subtitles-spec-row">
+              <dt>Subtitles</dt>
+              <dd class="mono" id="subtitles-summary-text"></dd>
+            </div>
+          </dl>
+
+          <div class="raw-formats-block">
+            <button type="button" class="text-toggle-btn" id="toggle-raw-formats-btn" aria-expanded="false">
+              Inspect raw stream formats (<span id="raw-format-count">0</span>)
+            </button>
+            <div class="raw-formats-wrap hidden" id="raw-formats-wrap">
+              <table class="data-table raw-table">
+                <thead>
+                  <tr>
+                    <th>ID</th>
+                    <th>Stream</th>
+                    <th>Res</th>
+                    <th>FPS</th>
+                    <th>Codecs</th>
+                    <th class="num">Bitrate</th>
+                    <th class="num">Size</th>
+                  </tr>
+                </thead>
+                <tbody id="raw-formats-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+        </article>
+
+        <article class="quality-column">
+          <div class="column-header">
+            <h2 class="section-title">Select Quality &amp; Items</h2>
+            <span class="section-caption">Genuine source options only — no artificial upscaling</span>
+          </div>
+
+          <div class="quality-list" id="quality-list" role="radiogroup" aria-label="Available media qualities"></div>
+
+          <div class="collection-panel hidden" id="collection-panel">
+            <div class="collection-head">
+              <span class="field-label" id="collection-count-label">Collection Items</span>
+              <div class="collection-select-actions">
+                <button type="button" class="btn btn-ghost btn-sm" id="select-all-items-btn">Select All</button>
+                <button type="button" class="btn btn-ghost btn-sm" id="clear-items-btn">Clear</button>
+              </div>
+            </div>
+            <div class="collection-list" id="collection-items-list"></div>
+          </div>
+
+          <div class="download-action-bar">
+            <dl class="download-summary">
+              <div class="summary-row">
+                <dt>Selected</dt>
+                <dd id="selected-quality-summary">None</dd>
+              </div>
+              <div class="summary-row">
+                <dt>Backend</dt>
+                <dd>
+                  <select id="download-backend-select" class="compact-select">
+                    <option value="auto">Auto</option>
+                    <option value="native">Native HTTP</option>
+                    <option value="aria2">aria2c</option>
+                  </select>
+                </dd>
+              </div>
+              <div class="summary-row">
+                <dt>Destination</dt>
+                <dd class="mono truncate" id="download-destination-text"></dd>
+              </div>
+            </dl>
+            <button type="button" class="btn btn-primary btn-download" id="start-download-btn" disabled>
+              Download Selection
+            </button>
+          </div>
+        </article>
+      </section>
+
+      <section class="bench-section queue-bench" aria-labelledby="queue-heading">
+        <div class="section-header-row">
+          <div>
+            <h2 id="queue-heading" class="section-title">Active Queue</h2>
+            <p class="section-caption">Pause, resume, retry, or cancel multi-engine transfers with live disk telemetry</p>
+          </div>
+        </div>
+        <div id="active-downloads-list" class="downloads-list">
+          <p class="empty-list-msg">No active downloads in queue.</p>
+        </div>
+      </section>
+
+      <section class="bench-section history-bench" aria-labelledby="history-heading">
+        <div class="section-header-row">
+          <div>
+            <h2 id="history-heading" class="section-title">Download History</h2>
+            <p class="section-caption">Persisted locally in your application profile</p>
+          </div>
+          <button type="button" class="btn btn-ghost btn-sm" id="clear-history-btn">Clear History</button>
+        </div>
+
+        <div class="table-scroll">
+          <table class="data-table history-table" id="history-table">
+            <thead>
+              <tr>
+                <th>Filename</th>
+                <th>Engine</th>
+                <th>Resolution</th>
+                <th class="num">Size</th>
+                <th>Status</th>
+                <th>Location</th>
+                <th class="num">Action</th>
+              </tr>
+            </thead>
+            <tbody id="history-tbody">
+              <tr>
+                <td colspan="7" class="empty-table-cell">No completed or failed downloads yet.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script src="{{ url_for('static', filename='app.js') }}"></script>
+</body>
+</html>
