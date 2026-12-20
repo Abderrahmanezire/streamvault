@@ -104,6 +104,24 @@ def create_app(
         resp.headers["Service-Worker-Allowed"] = "/"
         return resp
 
+    @app.get("/manifest.webmanifest")
+    def webmanifest() -> Any:
+        manifest_path = ROOT_DIR / "static" / "manifest.webmanifest"
+        return Response(
+            manifest_path.read_text(encoding="utf-8"),
+            mimetype="application/manifest+json",
+        )
+
+    @app.get("/sw.js")
+    def service_worker() -> Any:
+        sw_path = ROOT_DIR / "static" / "sw.js"
+        resp = Response(
+            sw_path.read_text(encoding="utf-8"),
+            mimetype="application/javascript",
+        )
+        resp.headers["Service-Worker-Allowed"] = "/"
+        return resp
+
     @app.get("/api/status")
     def api_status() -> Any:
         cfg = state_store.get_config()
